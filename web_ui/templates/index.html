@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tiny Time Tracker - Timesheet</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        [x-cloak] { display: none !important; }
+        .fade-in { animation: fadeIn 0.2s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+        input[type="number"]::-webkit-inner-spin-button { opacity: 1; }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+
+    <nav class="bg-white border-b border-gray-200 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <h1 class="text-xl font-bold text-gray-800">Tiny Time Tracker</h1>
+            </div>
+            <div class="text-sm text-gray-500">Timesheet</div>
+        </div>
+    </nav>
+
+    <main class="max-w-6xl mx-auto px-4 py-6">
+
+        <!-- Date Range Picker -->
+        <form method="get" class="bg-white rounded-xl shadow-sm border border-gray-200 p-4 mb-6 flex flex-wrap items-end gap-4">
+            <div>
+                <label class="block text-xs font-medium text-gray-500 mb-1">Start Date</label>
+                <input type="date" name="start" value="{{ start_date }}"
+                       class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-gray-500 mb-1">End Date</label>
+                <input type="date" name="end" value="{{ end_date }}"
+                       class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+            </div>
+            <button type="submit"
+                    class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium px-5 py-2 rounded-lg transition-colors">
+                View
+            </button>
+            <div class="ml-auto flex gap-2">
+                <a href="/?start={{ start_date }}&end={{ end_date }}"
+                   onclick="return navWeek(-1, event)"
+                   class="border border-gray-300 hover:bg-gray-50 text-gray-600 text-sm px-3 py-2 rounded-lg transition-colors">
+                    &larr; Prev Week
+                </a>
+                <a href="/"
+                   class="border border-gray-300 hover:bg-gray-50 text-gray-600 text-sm px-3 py-2 rounded-lg transition-colors">
+                    This Week
+                </a>
+                <a href="/?start={{ start_date }}&end={{ end_date }}"
+                   onclick="return navWeek(1, event)"
+                   class="border border-gray-300 hover:bg-gray-50 text-gray-600 text-sm px-3 py-2 rounded-lg transition-colors">
+                    Next Week &rarr;
+                </a>
+            </div>
+        </form>
+
+        <!-- Grand Total Banner -->
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-6 flex items-center justify-between">
+            <span class="text-blue-800 font-medium">Total Hours ({{ start_date }} to {{ end_date }})</span>
+            <span id="grand-total" class="text-2xl font-bold text-blue-700">{{ "%.1f"|format(grand_total) }}h</span>
+        </div>
+
+        <!-- Add Entry Form -->
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 mb-6 overflow-hidden">
+            <button onclick="document.getElementById('add-entry-form').classList.toggle('hidden')"
+                    class="w-full bg-gray-50 border-b border-gray-200 px-4 py-3 flex items-center gap-2 hover:bg-gray-100 transition-colors text-left">
+                <svg class="w-4 h-4 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                <span class="text-sm font-semibold text-gray-700">Add Entry Manually</span>
+            </button>
+            <div id="add-entry-form" class="hidden p-4">
+                <div class="flex flex-wrap items-end gap-4">
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Date</label>
+                        <input type="date" id="new-entry-date"
+                               class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                    </div>
+                    <div class="flex-1 min-w-[200px]">
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Description</label>
+                        <input type="text" id="new-entry-desc" placeholder="What were you working on?"
+                               class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-gray-500 mb-1">Hours</label>
+                        <input type="number" id="new-entry-hours" min="0" max="24" step="0.25" placeholder="0.0"
+                               class="w-20 border border-gray-300 rounded-lg px-3 py-2 text-sm text-right focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                    </div>
+                    <button onclick="addEntry()"
+                            class="bg-green-600 hover:bg-green-700 text-white text-sm font-medium px-5 py-2 rounded-lg transition-colors">
+                        Add
+                    </button>
+                </div>
+                <div id="add-entry-msg" class="mt-2 text-sm hidden"></div>
+            </div>
+        </div>
+
+        <!-- Entries by Day -->
+        {% for day in all_dates %}
+        {% set day_str = day.isoformat() %}
+        {% set day_entries = grouped.get(day, []) %}
+        {% set summary = summary_map.get(day, {}) %}
+        <div class="bg-white rounded-xl shadow-sm border border-gray-200 mb-4 overflow-hidden fade-in">
+            <div class="bg-gray-50 border-b border-gray-200 px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <span class="text-sm font-semibold text-gray-700">
+                        {{ day.strftime("%A") }}
+                    </span>
+                    <span class="text-sm text-gray-500">{{ day.strftime("%d %b %Y") }}</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span class="text-xs text-gray-400">{{ day_entries|length }} entries</span>
+                    <span class="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-1 rounded-full day-total"
+                          data-date="{{ day_str }}">
+                        {{ "%.1f"|format(summary.get('total_hours', 0)|float) }}h
+                    </span>
+                </div>
+            </div>
+
+            {% if day_entries %}
+            <table class="w-full">
+                <thead>
+                    <tr class="text-xs text-gray-400 uppercase tracking-wide">
+                        <th class="px-4 py-2 text-left font-medium w-16">Time</th>
+                        <th class="px-4 py-2 text-left font-medium">Description</th>
+                        <th class="px-4 py-2 text-right font-medium w-28">Hours</th>
+                        <th class="px-4 py-2 text-right font-medium w-20"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in day_entries %}
+                    <tr class="border-t border-gray-100 hover:bg-gray-50 transition-colors" id="entry-{{ entry.id }}">
+                        <td class="px-4 py-3 text-sm text-gray-400">
+                            {{ entry.created_at.strftime("%H:%M") }}
+                        </td>
+                        <td class="px-4 py-3">
+                            <span class="entry-description text-sm text-gray-700 cursor-pointer hover:text-blue-600"
+                                  onclick="editDescription({{ entry.id }}, this)"
+                                  title="Click to edit">
+                                {{ entry.description }}
+                            </span>
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            <input type="number"
+                                   class="hours-input w-20 text-right border border-gray-200 rounded-md px-2 py-1 text-sm
+                                          focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none"
+                                   value="{{ entry.hours if entry.hours is not none else '' }}"
+                                   min="0" max="24" step="0.25"
+                                   placeholder="0.0"
+                                   data-entry-id="{{ entry.id }}"
+                                   data-date="{{ day_str }}"
+                                   oninput="saveHoursDebounced(this)">
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            <button onclick="deleteEntry({{ entry.id }})"
+                                    class="text-gray-300 hover:text-red-500 transition-colors"
+                                    title="Delete entry">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                          d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                </svg>
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <div class="px-4 py-6 text-center text-sm text-gray-400 italic">
+                No entries for this day
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+
+    </main>
+
+    <script>
+        function navWeek(direction, event) {
+            event.preventDefault();
+            const startInput = document.querySelector('input[name="start"]');
+            const endInput = document.querySelector('input[name="end"]');
+            const start = new Date(startInput.value);
+            const end = new Date(endInput.value);
+            start.setDate(start.getDate() + direction * 7);
+            end.setDate(end.getDate() + direction * 7);
+            const fmt = d => d.toISOString().split('T')[0];
+            window.location.href = `/?start=${fmt(start)}&end=${fmt(end)}`;
+            return false;
+        }
+
+        const _debounceTimers = {};
+        function saveHoursDebounced(input) {
+            const entryId = input.dataset.entryId;
+            clearTimeout(_debounceTimers[entryId]);
+            recalcTotals();
+            _debounceTimers[entryId] = setTimeout(() => saveHours(input), 600);
+        }
+
+        async function saveHours(input) {
+            const entryId = input.dataset.entryId;
+            const value = input.value === '' ? null : parseFloat(input.value);
+
+            input.classList.remove('border-green-400', 'border-red-400');
+            try {
+                const resp = await fetch(`/api/entries/${entryId}/hours`, {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ hours: value }),
+                });
+                if (!resp.ok) throw new Error('Failed');
+                input.classList.add('border-green-400');
+                setTimeout(() => input.classList.remove('border-green-400'), 1500);
+                recalcTotals();
+            } catch (e) {
+                input.classList.add('border-red-400');
+                console.error('Save failed:', e);
+            }
+        }
+
+        function recalcTotals() {
+            const dates = {};
+            document.querySelectorAll('.hours-input').forEach(input => {
+                const d = input.dataset.date;
+                if (!dates[d]) dates[d] = 0;
+                const v = parseFloat(input.value);
+                if (!isNaN(v)) dates[d] += v;
+            });
+
+            document.querySelectorAll('.day-total').forEach(el => {
+                const d = el.dataset.date;
+                el.textContent = (dates[d] || 0).toFixed(1) + 'h';
+            });
+
+            let grand = 0;
+            Object.values(dates).forEach(v => grand += v);
+            document.getElementById('grand-total').textContent = grand.toFixed(1) + 'h';
+        }
+
+        function editDescription(entryId, span) {
+            const current = span.textContent.trim();
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.value = current;
+            input.className = 'text-sm border border-blue-300 rounded-md px-2 py-1 w-full focus:ring-2 focus:ring-blue-500 outline-none';
+
+            span.replaceWith(input);
+            input.focus();
+            input.select();
+
+            async function save() {
+                const newVal = input.value.trim();
+                if (!newVal || newVal === current) {
+                    revert();
+                    return;
+                }
+                try {
+                    const resp = await fetch(`/api/entries/${entryId}/description`, {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ description: newVal }),
+                    });
+                    if (!resp.ok) throw new Error('Failed');
+                    revert(newVal);
+                } catch (e) {
+                    console.error('Save failed:', e);
+                    revert(current);
+                }
+            }
+
+            function revert(text) {
+                const newSpan = document.createElement('span');
+                newSpan.className = 'entry-description text-sm text-gray-700 cursor-pointer hover:text-blue-600';
+                newSpan.textContent = text || current;
+                newSpan.title = 'Click to edit';
+                newSpan.onclick = () => editDescription(entryId, newSpan);
+                input.replaceWith(newSpan);
+            }
+
+            input.addEventListener('blur', save);
+            input.addEventListener('keydown', e => {
+                if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+                if (e.key === 'Escape') { revert(); }
+            });
+        }
+
+        // Set default date for the add entry form to today
+        document.getElementById('new-entry-date').value = new Date().toISOString().split('T')[0];
+
+        async function addEntry() {
+            const dateVal = document.getElementById('new-entry-date').value;
+            const desc = document.getElementById('new-entry-desc').value.trim();
+            const hoursVal = document.getElementById('new-entry-hours').value;
+            const msg = document.getElementById('add-entry-msg');
+
+            if (!dateVal || !desc) {
+                msg.textContent = 'Date and description are required.';
+                msg.className = 'mt-2 text-sm text-red-600';
+                msg.classList.remove('hidden');
+                return;
+            }
+
+            const body = { date: dateVal, description: desc };
+            if (hoursVal !== '') body.hours = parseFloat(hoursVal);
+
+            try {
+                const resp = await fetch('/api/entries', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                });
+                if (!resp.ok) {
+                    const err = await resp.json();
+                    throw new Error(err.detail || 'Failed');
+                }
+                msg.textContent = 'Entry added! Reloading...';
+                msg.className = 'mt-2 text-sm text-green-600';
+                msg.classList.remove('hidden');
+                document.getElementById('new-entry-desc').value = '';
+                document.getElementById('new-entry-hours').value = '';
+                setTimeout(() => location.reload(), 500);
+            } catch (e) {
+                msg.textContent = 'Error: ' + e.message;
+                msg.className = 'mt-2 text-sm text-red-600';
+                msg.classList.remove('hidden');
+            }
+        }
+
+        async function deleteEntry(entryId) {
+            if (!confirm('Delete this entry?')) return;
+            try {
+                const resp = await fetch(`/api/entries/${entryId}`, { method: 'DELETE' });
+                if (!resp.ok) throw new Error('Failed');
+                const row = document.getElementById(`entry-${entryId}`);
+                if (row) row.remove();
+                recalcTotals();
+            } catch (e) {
+                console.error('Delete failed:', e);
+                alert('Could not delete entry.');
+            }
+        }
+    </script>
+
+</body>
+</html>
