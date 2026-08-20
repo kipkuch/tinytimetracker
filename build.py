@@ -5,6 +5,9 @@ import os
 
 DIST_DIR = os.path.join(os.path.dirname(__file__), "dist", "TinyTimeTracker")
 
+# Bundle the web UI so "Launch Web UI" works from the frozen exe.
+templates_data = f"web_ui{os.sep}templates{os.pathsep}web_ui{os.sep}templates"
+
 PyInstaller.__main__.run([
     "tray_app/main.py",
     "--name=TinyTimeTracker",
@@ -12,6 +15,21 @@ PyInstaller.__main__.run([
     "--onedir",
     "--clean",
     "--noconfirm",
+    "--add-data", templates_data,
+    # uvicorn imports these loop/protocol/lifespan modules dynamically at runtime.
+    "--hidden-import", "uvicorn.logging",
+    "--hidden-import", "uvicorn.loops",
+    "--hidden-import", "uvicorn.loops.auto",
+    "--hidden-import", "uvicorn.loops.asyncio",
+    "--hidden-import", "uvicorn.protocols",
+    "--hidden-import", "uvicorn.protocols.http",
+    "--hidden-import", "uvicorn.protocols.http.auto",
+    "--hidden-import", "uvicorn.protocols.http.h11_impl",
+    "--hidden-import", "uvicorn.protocols.websockets",
+    "--hidden-import", "uvicorn.protocols.websockets.auto",
+    "--hidden-import", "uvicorn.lifespan",
+    "--hidden-import", "uvicorn.lifespan.on",
+    "--hidden-import", "uvicorn.lifespan.off",
 ])
 
 # Copy .env.example as a template next to the exe

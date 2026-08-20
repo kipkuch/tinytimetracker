@@ -30,7 +30,8 @@ python -m tray_app.main
 
 - Sits in the system tray with a clock icon.
 - Every N minutes (configurable via `REMINDER_INTERVAL_MINUTES`), a popup asks what you're working on.
-- Right-click the tray icon for: **Log Now**, **Quit**.
+- Right-click the tray icon for: **Log Now**, **Launch Web UI**, **Quit**.
+- **Launch Web UI** starts the built-in web server (if it isn't already running) and opens it in your default browser.
 
 ### Web UI (timesheet)
 
@@ -51,4 +52,5 @@ All settings via `.env` or environment variables:
 |----------------------------|---------|------------------------------------|
 | `DATABASE_URL`             | —       | Postgres connection string         |
 | `REMINDER_INTERVAL_MINUTES`| `60`    | Minutes between reminder popups    |
+| `WEB_HOST`                 | `127.0.0.1` | Host the tray-launched web server binds to |
 | `WEB_PORT`                 | `8000`  | Port for the web UI                |

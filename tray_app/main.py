@@ -1,12 +1,14 @@
 import threading
 import time
 import tkinter as tk
+from tkinter import messagebox
 
 from PIL import Image, ImageDraw
 import pystray
 
 from tray_app.config import REMINDER_INTERVAL_MINUTES
 from tray_app.popup import show_popup
+from tray_app.webui import launch_web_ui
 
 
 def create_icon_image() -> Image.Image:
@@ -62,12 +64,25 @@ def main():
     def on_log_now(icon, item):
         request_popup(root)
 
+    def on_launch_web_ui(icon, item):
+        def show_error(exc):
+            def _show():
+                messagebox.showerror(
+                    "Web UI",
+                    f"Could not start the web UI:\n{exc}",
+                    parent=root,
+                )
+            root.after(0, _show)
+
+        launch_web_ui(on_error=show_error)
+
     def on_quit(icon, item):
         icon.stop()
         root.after(0, root.destroy)
 
     menu = pystray.Menu(
         pystray.MenuItem("Log Now", on_log_now),
+        pystray.MenuItem("Launch Web UI", on_launch_web_ui),
         pystray.MenuItem("Quit", on_quit),
     )
 
